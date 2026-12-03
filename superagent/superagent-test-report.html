@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DSH SuperAgent 测试报告，包含系统架构、触发实例及 Agent 工作模式的优缺点对比。">
+  <title>DSH SuperAgent 测试报告 · 工作原理与案例演示</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #162739;
+      --muted: #475c6d;
+      --paper: #f1f5f7;
+      --surface: #fff;
+      --line: #d7e2e9;
+      --accent: #0a655f;
+      --mint: #e8f5f1;
+      --navy: #142c40;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.75 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 2px; }
+    p { margin: .5em 0 0; }
+    h1, h2, h3 { line-height: 1.3; margin: 0; }
+    h1 { font-size: clamp(2.05rem, 5vw, 3.65rem); letter-spacing: -.035em; }
+    h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); }
+    h3 { font-size: 1.05rem; }
+    code { padding: .07em .25em; border-radius: .25em; background: #edf3f6; color: #183f54; font: .89em ui-monospace, monospace; overflow-wrap: anywhere; }
+    .wrap { width: min(1100px, calc(100% - 48px)); margin-inline: auto; }
+    .hero { background: var(--navy); color: white; padding: clamp(42px, 7vw, 82px) 0 clamp(36px, 6vw, 62px); border-top: 6px solid #48b598; }
+    .kicker { margin: 0 0 14px; font-weight: 650; color: #a6eddb; letter-spacing: .08em; }
+    .lead { max-width: 760px; margin-top: 20px; color: #e4edf2; font-size: clamp(1rem, 2.2vw, 1.15rem); }
+    main { padding-block: 28px 44px; }
+    section { background: var(--surface); padding: clamp(20px, 4.3vw, 38px); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 20px; }
+    .intro { color: var(--muted); max-width: 82ch; }
+    figure { margin: 22px 0; }
+    .architecture-diagram { overflow-x: auto; border-radius: 14px; }
+    .architecture-diagram img { display: block; width: 100%; min-width: 700px; height: auto; }
+    .diagram-hint { display: none; margin: 0 0 6px; color: var(--muted); font-size: .87rem; }
+    .refs { margin-top: 16px; font-size: .87rem; color: var(--muted); }
+    .refs a + a { margin-left: .65em; }
+    .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+    .example { padding: clamp(16px, 2.5vw, 24px); border: 1px solid var(--line); border-radius: 12px; }
+    .example h3 { font-size: 1.15rem; }
+    .example .intro { font-size: .94rem; }
+    .example blockquote { margin: 14px 0 0; padding: 9px 12px; border-left: 3px solid #429886; background: var(--mint); }
+    .steps { margin: 16px 0 0; padding-left: 1.5em; }
+    .steps li { padding-left: .25em; margin-bottom: 12px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .steps li::marker { color: var(--accent); font-weight: 750; }
+    .steps p { margin-top: .22em; }
+    .evidence { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .evidence summary { color: var(--accent); cursor: pointer; font-weight: 650; }
+    .evidence figure { margin: 12px 0 0; }
+    .evidence img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+    .evidence figcaption { margin-top: 4px; color: var(--muted); font-size: .87rem; }
+    .assessment h3 { margin-top: 22px; }
+    .comparison { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 10px 0 0; }
+    .comparison dt, .benefits dt { font-weight: 700; }
+    .comparison dd, .benefits dd { margin: 0; }
+    .benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 0; }
+    .benefits > div { border-left: 3px solid #429886; padding: 10px 14px; background: var(--mint); }
+    .benefits dt { color: var(--accent); }
+    .benefits dd { margin-top: 2px; }
+    .limitations { margin: 10px 0 0; padding-left: 1.45em; }
+    .limitations li + li { margin-top: 7px; }
+    footer { padding-bottom: 30px; color: var(--muted); font-size: .88rem; }
+    @media (max-width: 760px) {
+      .wrap { width: calc(100% - 26px); }
+      .diagram-hint { display: block; }
+      .examples, .comparison, .benefits { grid-template-columns: 1fr; }
+      .comparison { row-gap: 4px; }
+      .comparison dd + dt { margin-top: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print {
+      body { background: white; font-size: 10pt; }
+      .wrap { width: 100%; }
+      .hero { background: white; color: #142c40; padding: 18px 0; }
+      .kicker, .lead { color: #233c4c; }
+      main { padding-block: 8px; }
+      section { border: 0; padding: 12px 0; margin-bottom: 6px; }
+      h2, h3 { break-after: avoid; }
+      figure, .example, .steps li, .benefits > div, .limitations li { break-inside: avoid; }
+      .architecture-diagram img { min-width: 0; }
+      .diagram-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="kicker">DSH SuperAgent 测试报告</p>
+      <h1>工作原理与案例演示</h1>
+      <p class="lead">DSH SuperAgent 是运行在 DeepSeek Harness 上的研发智能体原型。它面向单个 GitHub 仓库，可接入飞书，将符合策略的请求转为工单，在独立会话和工作目录中执行，再把结果送回原对话。</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="architecture" aria-labelledby="architecture-title">
+      <h2 id="architecture-title">整体架构</h2>
+      <p class="intro">DeepSeek Harness（DSH）提供模型会话、工具和命令执行环境。SuperAgent 插件负责接入事件、维护业务状态、调度执行及回传，并提供 Web 管理面板。以下内容以工作区的研究原型为准。</p>
+      <figure>
+        <p class="diagram-hint">横向滑动可查看完整架构图。</p>
+        <div class="architecture-diagram" role="region" aria-label="SuperAgent 架构图" tabindex="0">
+          <img src="superagent-architecture.svg" width="1000" height="808" alt="机器人代表 SuperAgent，监听 IM（飞书、微信）、GitHub 和邮件。过滤消息后判断是否接单，接单后创建并下发工单。三个工人图标代表 Worker，执行并验证任务后将交付结果回传原渠道。">
+        </div>
+      </figure>
+      <p class="refs">依据 <a href="../../dsh-superagent-prototype/README.md">README</a> <a href="../../dsh-superagent-prototype/docs/001-domain.md">领域模型</a> <a href="../../dsh-superagent-prototype/docs/007-architecture.md">架构文档</a> <a href="../../dsh-superagent-prototype/src/app/runtime.ts">Runtime 源码</a></p>
+    </section>
+
+    <section id="workflow" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">实例演示</h2>
+      <p class="intro">下面分别展示飞书私聊发起的代码交付，以及通过 GitHub Issue 发起的请求。</p>
+      <div class="examples">
+        <article class="example" aria-labelledby="feishu-example-title">
+          <h3 id="feishu-example-title">1. 飞书消息触发</h3>
+          <p class="intro">在飞书与机器人的私聊话题中发起代码实现请求。</p>
+          <blockquote>在当前的GitHub仓库增加代码，完成一个黄金矿工的小游戏代码实现</blockquote>
+          <ol class="steps">
+            <li><strong>监听并过滤消息</strong><p>SuperAgent 监听到飞书私聊消息，按接收范围和去重规则过滤，再将符合条件的请求交给主 Session 研判。</p></li>
+            <li><strong>接单并创建工单</strong><p>主 Session 接单后，SuperAgent 创建「在仓库中实现黄金矿工小游戏」工单。执行面板显示来源为「飞书 · 私聊」，状态为「执行中」。</p></li>
+            <li><strong>分配给 Worker 1 执行</strong><p>Worker 1 在工单的工作目录中实现小游戏，新增 <code>index.html</code> 并提交代码。</p></li>
+            <li><strong>在 GitHub 查看交付</strong><p>代码提交至 GitHub 仓库并发起「新增黄金矿工小游戏」PR #2。截图中 PR 处于 Open 状态，可在 <strong>Commits</strong> 查看 2 次提交，在 <strong>Files changed</strong> 查看 3 个文件的变更。</p></li>
+          </ol>
+          <details class="evidence">
+            <summary>查看过程截图（3 张）</summary>
+            <figure>
+              <a href="report-assets/feishu-request.png"><img src="report-assets/feishu-request.png" width="2202" height="844" loading="lazy" alt="放大查看飞书截图，用户发出小游戏实现请求，机器人回复确认"></a>
+              <figcaption>飞书私聊话题中的代码实现请求和机器人确认</figcaption>
+            </figure>
+            <figure>
+              <a href="report-assets/feishu-ticket.png"><img src="report-assets/feishu-ticket.png" width="2288" height="772" loading="lazy" alt="放大查看 SuperAgent 执行面板，黄金矿工工单显示执行中，来源为飞书私聊"></a>
+              <figcaption>SuperAgent 执行面板中的飞书工单</figcaption>
+            </figure>
+            <figure>
+              <a href="report-assets/feishu-github-pr.png"><img src="report-assets/feishu-github-pr.png" width="3414" height="1760" loading="lazy" alt="放大查看 GitHub PR #2，显示 Open、2 次提交和 3 个变更文件"></a>
+              <figcaption>GitHub PR #2 中的代码提交与文件变更</figcaption>
+            </figure>
+          </details>
+        </article>
+        <article class="example" aria-labelledby="github-example-title">
+          <h3 id="github-example-title">2. GitHub Issue 触发</h3>
+          <p class="intro">由 GitHub 允许名单内的成员在受监听的仓库新建 Issue，在正文中 @ Agent 账号。</p>
+          <blockquote>@&lt;Agent 用户名&gt; 请把 README 中写错的启动命令改为仓库实际使用的命令，验证后提交 PR。</blockquote>
+          <ol class="steps">
+            <li><strong>读取通知</strong><p>GitHub 来源在轮询时读取 @ 通知，将新 Issue 归入对应 Thread 并记录 Trigger。</p></li>
+            <li><strong>接单并派工</strong><p>系统按 GitHub 的允许名单校验请求。主 Session 接单后，系统创建工单并启动 Worker 会话。</p></li>
+            <li><strong>修正文档</strong><p>在已配置仓库检出的工单工作目录中，Worker 核实实际启动命令，修正 README，验证后发起 PR。</p></li>
+            <li><strong>回到 Issue 交付</strong><p>预期在原 Issue 收到修正摘要和 PR 链接，关联的 PR 进入待审阅。</p></li>
+          </ol>
+        </article>
+      </div>
+      <p class="refs">依据 <a href="../../dsh-superagent-prototype/docs/006-deployment.md#try-it">触发方式</a> <a href="../../dsh-superagent-prototype/docs/002-authorization.md">授权文档</a> <a href="../../dsh-superagent-prototype/docs/003-execution.md">执行文档</a> <a href="../../dsh-superagent-prototype/src/sources/feishu-channel.ts">飞书回复源码</a></p>
+    </section>
+
+    <section id="pros-cons" class="assessment" aria-labelledby="pros-cons-title">
+      <h2 id="pros-cons-title">优点与不足</h2>
+
+      <h3>单 Agent 与专家团模式的局限</h3>
+      <dl class="comparison">
+        <dt>单 Agent</dt>
+        <dd>通过会话的形式干活，多个会话之间的上下文不共享，需要人来回传话、补充背景和 review 结果。人的时间和 review 能力有限，任务一多，就容易卡在人工协调和确认上，整体效率较低。</dd>
+        <dt>多 Agent（专家团）</dt>
+        <dd>多个 Agent 可以组成专家团分工协作，但通常需要等待人的召唤才开始干活。一次任务结束后，后续有新消息、新反馈，还需要人再次发起任务，缺乏主动跟进和长期持续工作的能力。</dd>
+      </dl>
+
+      <h3>SuperAgent 的四项优势</h3>
+      <dl class="benefits">
+        <div><dt>连续</dt><dd>一张工单串起请求、执行、交付和跟进。原线程或已关联 PR 的人工反馈可以回到同一工单，Worker 沿用已有会话和工作目录继续处理。</dd></div>
+        <div><dt>高效</dt><dd>系统按规则筛选请求并自动派工，减少人工分派和转述。不同工单可在并发额度内由各自的 Worker 独立执行。</dd></div>
+        <div><dt>主动</dt><dd>服务持续监听已配置的飞书消息和 GitHub 事件。获得授权的明确请求可直接进入处理流程，符合启用规则的推断候选可在自动模式下接单。</dd></div>
+        <div><dt>持久</dt><dd>工单、授权、派工状态和待投递消息保存在本地数据库。服务重启后可以恢复中断的派工或继续处理已排队事项。</dd></div>
+      </dl>
+
+      <h3>当前原型的不足</h3>
+      <ul class="limitations">
+        <li><strong>执行快，但很费 Token。</strong> 从本次使用体验看，任务执行速度快，但 Token 消耗较高，缓存读取量也大。长期持续运行的成本还需要进一步评估。</li>
+        <li><strong>个人隐私如何处理，安全性有待考证。</strong> 私人 Agent 和团队 Agent 之间，哪些个人信息可以共享，哪些需要隔离，边界如何控制，还需要进一步验证。</li>
+        <li><strong>持续接收外部消息，提示词攻击如何防御？</strong> SuperAgent 会接收所监听渠道中的消息，如果消息中夹带恶意指令，能否识别并阻止它影响执行，防御效果还有待验证。</li>
+      </ul>
+      <p class="refs">依据 <a href="../../dsh-superagent-prototype/docs/001-domain.md">工单与订阅</a> <a href="../../dsh-superagent-prototype/docs/002-authorization.md">接单与权限</a> <a href="../../dsh-superagent-prototype/docs/003-execution.md">并发与恢复</a> <a href="../../dsh-superagent-prototype/docs/006-deployment.md">部署与接入</a></p>
+    </section>
+  </main>
+  <footer class="wrap">DSH SuperAgent · 测试对象版本见本地 <a href="../../dsh-superagent-prototype/package.json">package.json</a></footer>
+</body>
+</html>
