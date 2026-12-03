@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="808" viewBox="0 0 1000 808" role="img" aria-labelledby="diagram-title diagram-description">
+  <title id="diagram-title">SuperAgent 架构图</title>
+  <desc id="diagram-description">SuperAgent 监听 IM、GitHub 和邮件消息。通过消息过滤后，按策略判断是否接单。接单后创建并派发工单，图中以三个工人图标代表 Worker。Worker 执行并验证任务，最后将交付结果回传原渠道。当前原型支持 GitHub 和可选的飞书接入，微信和邮件为架构示意。</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#172b46"/>
+      <stop offset="1" stop-color="#0b1729"/>
+    </linearGradient>
+    <linearGradient id="robot-body" x2=".8" y2="1">
+      <stop stop-color="#e6f9ff"/>
+      <stop offset="1" stop-color="#70c8f3"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#a1d6f6" stroke-opacity=".065"/>
+    </pattern>
+    <clipPath id="outline"><rect width="1000" height="808" rx="22"/></clipPath>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0l8 4-8 4 2-4z" fill="#6ee2dd"/>
+    </marker>
+    <marker id="muted-arrow" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0l8 4-8 4 2-4z" fill="#92abc2"/>
+    </marker>
+    <symbol id="robot" viewBox="0 0 116 90">
+      <path d="M58 19V10" stroke="#98dcf7" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="58" cy="7" r="5" fill="#77f5e4"/>
+      <rect x="10" y="36" width="12" height="24" rx="6" fill="#4daad9"/>
+      <rect x="94" y="36" width="12" height="24" rx="6" fill="#4daad9"/>
+      <rect x="19" y="19" width="78" height="56" rx="20" fill="url(#robot-body)" stroke="#d1effb" stroke-width="2"/>
+      <rect x="29" y="28" width="58" height="35" rx="13" fill="#132944"/>
+      <rect x="42" y="37" width="6" height="11" rx="3" fill="#84f9ed"/>
+      <rect x="68" y="37" width="6" height="11" rx="3" fill="#84f9ed"/>
+      <path d="M53 51c2 3 8 3 10 0" fill="none" stroke="#84f9ed" stroke-width="2" stroke-linecap="round"/>
+      <path d="M37 77h42l7 8H30z" fill="#679fc6"/>
+      <path d="M53 80h10" stroke="#b7efff" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="worker" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="31" fill="#253d58"/>
+      <path d="M11 58v-3c0-10 8-15 18-15h6c10 0 18 5 18 15v3z" fill="var(--workwear, #70b8ee)"/>
+      <path d="M21 44l5 14m17-14-5 14" stroke="#ffe3a4" stroke-width="4"/>
+      <rect x="27" y="38" width="10" height="8" rx="3" fill="#d9a381"/>
+      <path d="M19 25h26v6c0 9-5 14-13 14s-13-5-13-14z" fill="#ffd1a8" stroke="#aa755d"/>
+      <path d="M27 33h.1m9.9 0h.1" stroke="#243148" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M29 38q3 2.5 6 0" fill="none" stroke="#9a604b" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M16 25c0-10 7-16 16-16s16 6 16 16" fill="#ffd166" stroke="#f1af3c" stroke-width="2"/>
+      <path d="M28 18v-7a4 4 0 0 1 8 0v7" fill="#ffe7a5" stroke="#f1af3c" stroke-width="1.5"/>
+      <path d="M14 25h36" stroke="#ffe5a0" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <style>
+      text { font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #f3f8fe; }
+      .heading { font-size: 36px; font-weight: 750; }
+      .label { font-size: 21px; font-weight: 700; }
+      .detail { font-size: 15px; fill: #b8cce0; }
+      .small { font-size: 14px; }
+      .center { text-anchor: middle; }
+      .accent { fill: #8ff0e5; }
+      .card { fill: #192e48; stroke: #45617e; stroke-width: 1.25; }
+      .flow, .branch { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      .flow { stroke: #6ee2dd; stroke-width: 2.5; }
+      .branch { stroke: #92abc2; stroke-width: 1.6; stroke-dasharray: 4 4; }
+      .icon { fill: none; stroke: #9beee8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#outline)">
+    <rect width="1000" height="808" fill="url(#background)"/>
+    <rect width="1000" height="808" fill="url(#grid)"/>
+    <rect x="1" y="1" width="998" height="806" rx="21" fill="none" stroke="#395873" stroke-width="2"/>
+  </g>
+  <text x="49" y="60" class="heading"><tspan class="accent">SuperAgent</tspan> 架构图</text>
+  <text x="900" y="58" class="detail" text-anchor="end">微信和邮件为架构示意</text>
+
+  <g>
+    <path class="flow" d="M225 156v24h550v-24"/>
+    <path class="flow" d="M500 156v57" marker-end="url(#arrow)"/>
+    <rect x="525" y="185" width="91" height="25" rx="12.5" fill="#13263e"/>
+    <text x="570.5" y="202" class="center small accent">监听消息</text>
+
+    <rect class="card" x="100" y="92" width="250" height="64" rx="13"/>
+    <path class="icon" transform="translate(122 111)" d="M25 12v5a3 3 0 0 1-3 3h-2l-4 4v-4h-5m-7-5 0 4 5-4h10a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3H4a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3z"/>
+    <text x="163" y="120" class="label">IM</text>
+    <text x="163" y="141" class="detail">飞书 / 微信</text>
+
+    <rect class="card" x="375" y="92" width="250" height="64" rx="13"/>
+    <g class="icon" transform="translate(399 110)">
+      <path d="M7 9v9m13-9a9 9 0 0 1-9 9H7"/>
+      <circle cx="7" cy="5" r="3.5"/><circle cx="20" cy="5" r="3.5"/><circle cx="7" cy="22" r="3.5"/>
+    </g>
+    <text x="438" y="120" class="label">GitHub</text>
+    <text x="438" y="141" class="detail">Issue / PR / 评论</text>
+
+    <rect class="card" x="650" y="92" width="250" height="64" rx="13"/>
+    <g class="icon" transform="translate(674 113)">
+      <rect x="1" y="1" width="26" height="20" rx="3"/><path d="m2 3 12 9L26 3"/>
+    </g>
+    <text x="715" y="120" class="label">邮件</text>
+    <text x="715" y="141" class="detail">收件箱消息</text>
+  </g>
+
+  <g>
+    <rect x="100" y="215" width="800" height="252" rx="21" fill="#152942" stroke="#4b9caa" stroke-width="1.5"/>
+    <circle cx="500" cy="268" r="46" fill="#204362"/>
+    <use href="#robot" x="446" y="226" width="108" height="84"/>
+    <text x="500" y="327" class="label center">SuperAgent</text>
+    <path class="flow" d="M500 337h-247v12" marker-end="url(#arrow)"/>
+    <path class="flow" d="M358 381h37" marker-end="url(#arrow)"/>
+    <path class="flow" d="M605 381h37" marker-end="url(#arrow)"/>
+
+    <rect class="card" x="148" y="351" width="210" height="61" rx="11"/>
+    <text x="253" y="377" class="label center">消息过滤</text>
+    <text x="253" y="398" class="detail center">去重 · 检查接收范围</text>
+
+    <rect class="card" x="395" y="351" width="210" height="61" rx="11"/>
+    <text x="500" y="377" class="label center">判断是否接单</text>
+    <text x="500" y="398" class="detail center">策略准入 · 请求研判</text>
+
+    <rect x="642" y="351" width="210" height="61" rx="11" fill="#16444c" stroke="#60c8bc" stroke-width="1.25"/>
+    <text x="747" y="377" class="label center accent">创建工单</text>
+    <text x="747" y="398" class="detail center">Ticket · 授权范围</text>
+
+    <path class="branch" d="M253 412v15" marker-end="url(#muted-arrow)"/>
+    <path class="branch" d="M500 412v15" marker-end="url(#muted-arrow)"/>
+    <text x="253" y="449" class="detail center">已过滤 · 结束</text>
+    <text x="500" y="449" class="detail center">不接单 · 记录决定</text>
+  </g>
+
+  <g>
+    <path class="flow" d="M747 412v69H500v59" marker-end="url(#arrow)"/>
+    <path class="flow" d="M225 512h550"/>
+    <path class="flow" d="M225 512v28" marker-end="url(#arrow)"/>
+    <path class="flow" d="M775 512v28" marker-end="url(#arrow)"/>
+    <rect x="442" y="483" width="116" height="27" rx="13.5" fill="#1d4952" stroke="#3d8589"/>
+    <text x="500" y="502" class="center small accent">下发工单</text>
+
+    <rect class="card" x="100" y="542" width="250" height="118" rx="14"/>
+    <use href="#worker" x="119" y="569" width="64" height="64"/>
+    <text x="197" y="594" class="label">Worker 1</text>
+    <text x="197" y="618" class="detail">执行并验证任务</text>
+
+    <rect class="card" x="375" y="542" width="250" height="118" rx="14"/>
+    <use href="#worker" x="394" y="569" width="64" height="64" style="--workwear:#80c9ae"/>
+    <text x="472" y="594" class="label">Worker 2</text>
+    <text x="472" y="618" class="detail">执行并验证任务</text>
+
+    <rect class="card" x="650" y="542" width="250" height="118" rx="14"/>
+    <use href="#worker" x="669" y="569" width="64" height="64" style="--workwear:#aebbf3"/>
+    <text x="747" y="594" class="label">Worker 3</text>
+    <text x="747" y="618" class="detail">执行并验证任务</text>
+
+    <path class="flow" d="M225 660v23h550v-23"/>
+    <path class="flow" d="M500 660v48" marker-end="url(#arrow)"/>
+    <rect x="337" y="710" width="326" height="68" rx="13" fill="#16444c" stroke="#60c8bc" stroke-width="1.25"/>
+    <g class="icon" transform="translate(360 730)">
+      <circle cx="14" cy="14" r="12"/><path d="m8 14 4 4 8-8"/>
+    </g>
+    <text x="401" y="739" class="label accent">完成交付</text>
+    <text x="401" y="761" class="detail">提交产物 · 将结果回传原渠道</text>
+  </g>
+</svg>
